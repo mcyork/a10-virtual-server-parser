@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A10 Config Report</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace; background: #f5f5f5; color: #333; font-size: 14px; }
+.container { max-width: 1400px; margin: 0 auto; padding: 16px; }
+header { background: #1a1a2e; color: #fff; padding: 20px 24px; margin-bottom: 16px; border-radius: 6px; }
+header h1 { font-size: 20px; font-weight: 600; }
+header .subtitle { color: #8888aa; font-size: 12px; margin-top: 4px; }
+.cards { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.card { padding: 14px 20px; border-radius: 6px; background: #fff; border-left: 4px solid #ccc; min-width: 120px; }
+.card .value { font-size: 28px; font-weight: 700; }
+.card .label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; }
+.card.green { border-color: #22c55e; } .card.green .value { color: #16a34a; }
+.card.red { border-color: #ef4444; } .card.red .value { color: #dc2626; }
+.card.orange { border-color: #f97316; } .card.orange .value { color: #ea580c; }
+.card.yellow { border-color: #eab308; } .card.yellow .value { color: #ca8a04; }
+.card.blue { border-color: #3b82f6; } .card.blue .value { color: #2563eb; }
+.filters { margin-bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+.filters button { padding: 6px 14px; border: 1px solid #ddd; border-radius: 4px; background: #fff; cursor: pointer; font-size: 12px; }
+.filters button.active { background: #1a1a2e; color: #fff; border-color: #1a1a2e; }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 6px; overflow: hidden; }
+th { background: #f8f8f8; padding: 10px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #666; border-bottom: 2px solid #e5e5e5; }
+td { padding: 10px 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+tr.expandable { cursor: pointer; }
+tr.expandable:hover { background: #fafafa; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; }
+.badge.match { background: #dcfce7; color: #166534; }
+.badge.drift { background: #fee2e2; color: #991b1b; }
+.badge.missing { background: #ffedd5; color: #9a3412; }
+.badge.warning { background: #fef9c3; color: #854d0e; }
+.badge.cosmetic { background: #dbeafe; color: #1e40af; }
+.detail { display: none; }
+.detail td { padding: 0; }
+.detail-inner { padding: 12px 20px; background: #fafafa; }
+.site-columns { display: flex; gap: 16px; flex-wrap: wrap; }
+.site-col { flex: 1; min-width: 300px; background: #fff; border: 1px solid #e5e5e5; border-radius: 4px; padding: 12px; }
+.site-col h4 { font-size: 13px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #eee; }
+.field { margin-bottom: 6px; }
+.field .fname { font-size: 11px; color: #888; text-transform: uppercase; }
+.field .fval { font-size: 13px; }
+.field .fval.drift { color: #dc2626; font-weight: 600; }
+.section { margin-top: 20px; }
+.section h3 { font-size: 14px; padding: 10px 12px; background: #f8f8f8; border-radius: 4px; cursor: pointer; }
+.section h3:hover { background: #f0f0f0; }
+.section-body { display: none; padding: 12px; }
+.aflex-pre { background: #1a1a2e; color: #e0e0e0; padding: 12px; border-radius: 4px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 8px 0; }
+.port-header { font-weight: 600; font-size: 13px; margin: 10px 0 6px; padding: 6px 8px; background: #f0f0f0; border-radius: 3px; }
+.cosmetic-table { margin-top: 8px; }
+.cosmetic-table td { font-size: 12px; padding: 4px 8px; }
+.copy-btn { padding: 4px 10px; font-size: 11px; border: 1px solid #ccc; border-radius: 3px; background: #fff; cursor: pointer; float: right; }
+.copy-btn:hover { background: #f0f0f0; }
+/* Doc report card layout */
+.vip-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+.vip-card-header { background: #1a1a2e; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+.vip-card-header h2 { font-size: 16px; font-weight: 600; }
+.vip-card-header .vip-meta { font-size: 12px; color: #8888aa; }
+.vip-card-header .vip-ip { font-family: monospace; color: #60a5fa; font-size: 14px; }
+.vip-desc { padding: 10px 20px; color: #666; font-size: 13px; background: #f8f9fa; border-bottom: 1px solid #eee; }
+.port-card { margin: 12px 16px; border: 1px solid #e5e5e5; border-radius: 6px; overflow: hidden; }
+.port-card-header { background: #f0f4f8; padding: 10px 16px; font-weight: 600; font-size: 13px; border-bottom: 1px solid #e0e0e0; display: flex; justify-content: space-between; }
+.port-card-header .port-label { color: #1a1a2e; }
+.port-card-header .port-badges span { margin-left: 6px; }
+.panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; padding: 12px 16px; }
+.panel { background: #fafafa; border: 1px solid #eee; border-radius: 5px; padding: 10px 14px; }
+.panel-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; padding-bottom: 5px; border-bottom: 2px solid; }
+.panel-title.ssl-client { color: #2563eb; border-color: #2563eb; }
+.panel-title.ssl-server { color: #16a34a; border-color: #16a34a; }
+.panel-title.persist { color: #ca8a04; border-color: #ca8a04; }
+.panel-title.backends { color: #7c3aed; border-color: #7c3aed; }
+.panel-title.aflex { color: #dc2626; border-color: #dc2626; }
+.panel-title.http { color: #0891b2; border-color: #0891b2; }
+.backend-table { width: 100%; font-size: 12px; margin-top: 4px; }
+.backend-table td { padding: 2px 6px; font-family: monospace; }
+.backend-table tr:nth-child(even) { background: #f0f0f0; }
+.vip-card:last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+<script>
+const MODE = __REPORT_MODE__;
+const DATA = __REPORT_DATA__;
+const GENERATED = "__GENERATED__";
+
+const app = document.getElementById('app');
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function badge(status) {
+  const cls = (status || '').toLowerCase().replace(/\s/g, '');
+  return `<span class="badge ${cls}">${esc(status)}</span>`;
+}
+
+function renderField(label, value, isDrift) {
+  if (value === null || value === undefined || value === '') return '';
+  const cls = isDrift ? ' drift' : '';
+  const display = Array.isArray(value) ? value.join(', ') : String(value);
+  return `<div class="field"><div class="fname">${esc(label)}</div><div class="fval${cls}">${esc(display)}</div></div>`;
+}
+
+function renderMembers(members) {
+  if (!members || members.length === 0) return '';
+  let h = '<table style="margin:4px 0 8px;font-size:12px;width:100%"><tr><th style="padding:3px 6px">Server</th><th style="padding:3px 6px">IP</th><th style="padding:3px 6px">Port</th><th style="padding:3px 6px">Weight</th></tr>';
+  members.forEach(m => {
+    const ip = m.ip_address || m.server_name || '?';
+    const name = m.server_name || '';
+    const w = (m.weight && m.weight !== 1) ? m.weight : '';
+    h += `<tr><td style="padding:3px 6px">${esc(name)}</td><td style="padding:3px 6px">${esc(ip)}</td><td style="padding:3px 6px">${m.port||''}</td><td style="padding:3px 6px">${w}</td></tr>`;
+  });
+  h += '</table>';
+  return h;
+}
+
+function renderPortDetail(port, driftFields) {
+  let h = '';
+  const df = driftFields || new Set();
+
+  // Template names (doc mode has these)
+  if (port.http_template) h += renderField('HTTP Template', port.http_template);
+
+  // Client SSL
+  const ssl = port.client_ssl;
+  if (ssl) {
+    h += '<div style="margin:8px 0 4px;font-weight:600;font-size:12px;color:#2563eb">CLIENT SSL</div>';
+    if (ssl.template_name) h += renderField('Template', ssl.template_name);
+    h += renderField('TLS Range', ssl.tls_min + ' - ' + ssl.tls_max, df.has('tls_min') || df.has('tls_max'));
+    h += renderField('Cipher Template', ssl.cipher_template, df.has('cipher_template'));
+    const suites = ssl.cipher_suites || ssl.cipher_template;
+    if (Array.isArray(suites) && suites.length > 0) {
+      h += renderField('Cipher Suites', suites.join('\n'), df.has('cipher_template'));
+    }
+    if (ssl.cert_name) h += renderField('Cert File', ssl.cert_name);
+    h += renderField('Cert CN', ssl.cert_cn, df.has('cert_cn'));
+    if (ssl.cert_subject) h += renderField('Cert Subject', ssl.cert_subject);
+    h += renderField('Cert Issuer', ssl.cert_issuer, df.has('cert_issuer'));
+    if (ssl.cert_notbefore) h += renderField('Valid From', ssl.cert_notbefore);
+    if (ssl.cert_notafter) h += renderField('Valid Until', ssl.cert_notafter, df.has('cert_expiry_days'));
+    if (ssl.cert_expiry) h += renderField('Cert Expiry', ssl.cert_expiry + (ssl.cert_expiry_days != null ? ` (${ssl.cert_expiry_days} days)` : ''), df.has('cert_expiry_days'));
+    if (ssl.cert_serial) h += renderField('Cert Serial', ssl.cert_serial);
+    if (ssl.cert_chain) h += renderField('Chain Cert', ssl.cert_chain);
+    if (ssl.cert_chain_cn) h += renderField('Chain CN', ssl.cert_chain_cn);
+    if (ssl.cert_chain_issuer) h += renderField('Chain Issuer', ssl.cert_chain_issuer);
+  }
+
+  // Server SSL
+  const sssl = port.server_ssl;
+  if (sssl) {
+    h += '<div style="margin:8px 0 4px;font-weight:600;font-size:12px;color:#16a34a">SERVER SSL</div>';
+    if (sssl.template_name) h += renderField('Template', sssl.template_name);
+    h += renderField('TLS Range', sssl.tls_min + ' - ' + sssl.tls_max, df.has('server_ssl'));
+    h += renderField('Cipher Template', sssl.cipher_template);
+    if (Array.isArray(sssl.cipher_suites) && sssl.cipher_suites.length > 0) {
+      h += renderField('Cipher Suites', sssl.cipher_suites.join('\n'));
+    }
+    h += renderField('DH Param', sssl.dh);
+    h += renderField('EC Curve', sssl.ec);
+    h += renderField('CA Trust', sssl.ca_trust);
+    h += renderField('Cert Error Handling', sssl.cert_error);
+  }
+
+  // Persistence
+  if (port.persistence) {
+    h += '<div style="margin:8px 0 4px;font-weight:600;font-size:12px;color:#ca8a04">PERSISTENCE</div>';
+    if (port.persistence.name) h += renderField('Template', port.persistence.name);
+    h += renderField('Type', port.persistence.type, df.has('persistence'));
+    if (port.persistence.expire) h += renderField('Expire', port.persistence.expire + 's');
+  }
+
+  // aFlex scripts
+  if (port.aflex_scripts && port.aflex_scripts.length > 0) {
+    h += renderField('aFlex Scripts', port.aflex_scripts);
+  }
+
+  // Static service group with members
+  if (port.pool) {
+    h += '<div style="margin:8px 0 4px;font-weight:600;font-size:12px;color:#7c3aed">SERVICE GROUP</div>';
+    if (port.pool.name) h += renderField('Name', port.pool.name);
+    h += renderField('LB Method', port.pool.lb_method, df.has('lb_method'));
+    if (port.pool.health_check) h += renderField('Health Check', port.pool.health_check);
+    h += renderField('Backend Count', port.pool.backend_count || (port.pool.members||[]).length, df.has('backend_count'));
+    if (port.pool.backend_ports) h += renderField('Backend Ports', port.pool.backend_ports, df.has('backend_ports'));
+    if (port.pool.members) h += renderMembers(port.pool.members);
+  }
+
+  // aFlex-routed pools with members
+  if (port.aflex_pools) {
+    port.aflex_pools.forEach(ap => {
+      h += `<div style="margin:8px 0 4px;font-weight:600;font-size:12px;color:#7c3aed">POOL via aFlex: ${esc(ap.source_aflex || '')} [${esc(ap.condition || 'default')}]</div>`;
+      if (ap.name) h += renderField('Service Group', ap.name);
+      h += renderField('LB Method', ap.lb_method);
+      if (ap.health_check) h += renderField('Health Check', ap.health_check);
+      h += renderField('Backend Count', ap.backend_count || (ap.members||[]).length);
+      if (ap.backend_ports) h += renderField('Backend Ports', ap.backend_ports);
+      if (ap.members) h += renderMembers(ap.members);
+    });
+  }
+
+  // SNAT
+  if (port.snat) {
+    port.snat.forEach(s => h += renderField('SNAT', `ACL ${s.acl_id} → ${s.pool}`));
+  }
+
+  return h;
+}
+
+// ── DRIFT REPORT ──
+function renderDrift() {
+  const d = DATA;
+  const sites = Object.keys(d.sites || {});
+  const siteInfo = sites.map(s => `${s} (${d.sites[s].hostname || '?'})`).join(', ');
+  let summary = {match:0, drift:0, missing:0, warning:0};
+  (d.comparisons||[]).forEach(c => { const s = c.summary||{}; summary.match += s.match||0; summary.drift += s.drift||0; summary.missing += s.missing||0; summary.warning += s.warning||0; });
+  const totalPorts = summary.match + summary.drift + summary.missing + summary.warning;
+
+  let h = `<header><h1>${esc(d.application || 'Config Drift Report')}</h1>
+    <div class="subtitle">Owner: ${esc(d.owner||'')} | Sites: ${esc(siteInfo)} | Generated: ${GENERATED}</div></header>`;
+
+  h += `<div class="cards">
+    <div class="card blue"><div class="value">${totalPorts}</div><div class="label">Total Ports</div></div>
+    <div class="card green"><div class="value">${summary.match}</div><div class="label">Match</div></div>
+    <div class="card red"><div class="value">${summary.drift}</div><div class="label">Drift</div></div>
+    <div class="card orange"><div class="value">${summary.missing}</div><div class="label">Missing</div></div>
+    <div class="card yellow"><div class="value">${summary.warning}</div><div class="label">Warning</div></div>
+  </div>`;
+
+  h += `<div class="filters">
+    <button class="active" onclick="filterRows('all')">All</button>
+    <button onclick="filterRows('drift')">Drift Only</button>
+    <button onclick="filterRows('match')">Match Only</button>
+    <button onclick="filterRows('missing')">Missing</button>
+  </div>`;
+
+  h += `<table><thead><tr><th>VIP Group</th><th>IPs</th>`;
+  h += `<th>Port</th><th>Status</th><th>Drift Fields</th></tr></thead><tbody>`;
+
+  (d.comparisons||[]).forEach((comp, ci) => {
+    const ips = Object.entries(comp.ips||{}).map(([s,ip])=>`${s}=${ip}`).join(', ');
+    (comp.ports||[]).forEach((port, pi) => {
+      const status = port.status || 'MATCH';
+      const driftList = [];
+      Object.entries(port.fields||{}).forEach(([fname, fdata]) => {
+        if (fdata.status === 'DRIFT') {
+          (fdata.drifts||[]).forEach(dr => driftList.push(dr.field));
+          if (!fdata.drifts && fdata.reason) driftList.push(fname);
+        } else if (fdata.status === 'WARNING') {
+          driftList.push(fname + ' (warning)');
+        }
+      });
+      const rowId = `row-${ci}-${pi}`;
+      h += `<tr class="expandable" data-status="${status.toLowerCase()}" onclick="toggleDetail('${rowId}')">`;
+      h += `<td>${esc(comp.label||'')}</td><td style="font-size:12px">${esc(ips)}</td>`;
+      h += `<td>${port.port}/${esc(port.protocol)}</td>`;
+      h += `<td>${badge(status)}</td>`;
+      h += `<td style="font-size:12px">${esc(driftList.join(', '))}</td></tr>`;
+
+      // Detail row
+      h += `<tr class="detail" id="${rowId}"><td colspan="5"><div class="detail-inner"><div class="site-columns">`;
+      const fps = comp.fingerprints || {};
+      const driftFieldSet = new Set(driftList);
+      sites.forEach(site => {
+        const fp = fps[site];
+        if (!fp || fp.error) { h += `<div class="site-col"><h4>${esc(site)}</h4><p>${esc(fp?.error||'No data')}</p></div>`; return; }
+        const portFp = (fp.ports||[]).find(p => p.port === port.port && p.protocol === port.protocol);
+        h += `<div class="site-col"><h4>${esc(site)} — ${esc(fp.vs_name||'')}</h4>`;
+        if (portFp) h += renderPortDetail(portFp, driftFieldSet);
+        else h += '<p>Port not found</p>';
+        h += '</div>';
+      });
+      h += `</div></div></td></tr>`;
+    });
+    if (comp.status === 'MISSING') {
+      h += `<tr data-status="missing"><td>${esc(comp.label||'')}</td><td>${esc(Object.entries(comp.ips||{}).map(([s,ip])=>`${s}=${ip}`).join(', '))}</td>`;
+      h += `<td>—</td><td>${badge('MISSING')}</td><td>${esc((comp.errors?Object.values(comp.errors):[]).join('; '))}</td></tr>`;
+    }
+  });
+  h += '</tbody></table>';
+
+  // Cosmetic appendix
+  const cosmetics = (d.comparisons||[]).filter(c => c.cosmetic && Object.keys(c.cosmetic).length > 0);
+  if (cosmetics.length > 0) {
+    h += `<div class="section"><h3 onclick="toggleSection(this)">Appendix: Cosmetic Differences (object names)</h3><div class="section-body">`;
+    cosmetics.forEach(c => {
+      h += `<p><strong>${esc(c.label||'')}</strong></p><table class="cosmetic-table"><tr><th>Field</th>`;
+      sites.forEach(s => { h += `<th>${esc(s)}</th>`; });
+      h += '</tr>';
+      Object.entries(c.cosmetic).forEach(([field, vals]) => {
+        h += `<tr><td>${esc(field)}</td>`;
+        sites.forEach(s => { h += `<td>${esc(vals[s]||'')}</td>`; });
+        h += '</tr>';
+      });
+      h += '</table>';
+    });
+    h += '</div></div>';
+  }
+  return h;
+}
+
+// ── DOC REPORT (card layout) ──
+function renderPanel(title, cls, content) {
+  if (!content) return '';
+  return `<div class="panel"><div class="panel-title ${cls}">${title}</div>${content}</div>`;
+}
+
+function renderBackendTable(members) {
+  if (!members || members.length === 0) return '';
+  let h = '<table class="backend-table">';
+  members.forEach(m => {
+    const w = (m.weight && m.weight !== 1) ? ` <span style="color:#ca8a04">w=${m.weight}</span>` : '';
+    h += `<tr><td>${esc(m.server_name||'')}</td><td>${esc(m.ip_address||'')}</td><td>:${m.port||''}</td><td>${w}</td></tr>`;
+  });
+  return h + '</table>';
+}
+
+function renderDocPort(port) {
+  let panels = '';
+
+  // Client SSL panel
+  const ssl = port.client_ssl;
+  if (ssl) {
+    let c = '';
+    c += renderField('Template', ssl.template_name);
+    c += renderField('TLS', ssl.tls_min + ' - ' + ssl.tls_max);
+    c += renderField('Cipher Template', ssl.cipher_template);
+    if (ssl.cipher_suites) c += renderField('Suites', ssl.cipher_suites);
+    c += renderField('Cert CN', ssl.cert_cn);
+    if (ssl.cert_subject) c += renderField('Subject', ssl.cert_subject);
+    c += renderField('Issuer', ssl.cert_issuer);
+    if (ssl.cert_notbefore) c += renderField('Valid From', ssl.cert_notbefore);
+    if (ssl.cert_notafter) c += renderField('Valid Until', ssl.cert_notafter);
+    if (ssl.cert_serial) c += renderField('Serial', ssl.cert_serial);
+    if (ssl.cert_chain) c += renderField('Chain', ssl.cert_chain);
+    if (ssl.cert_chain_cn) c += renderField('Chain CN', ssl.cert_chain_cn);
+    panels += renderPanel('Client SSL', 'ssl-client', c);
+  }
+
+  // Server SSL panel
+  const sssl = port.server_ssl;
+  if (sssl) {
+    let c = '';
+    c += renderField('Template', sssl.template_name);
+    c += renderField('TLS', sssl.tls_min + ' - ' + sssl.tls_max);
+    c += renderField('Cipher Template', sssl.cipher_template);
+    if (sssl.cipher_suites) c += renderField('Suites', sssl.cipher_suites);
+    c += renderField('DH', sssl.dh);
+    c += renderField('EC', sssl.ec);
+    c += renderField('CA Trust', sssl.ca_trust);
+    c += renderField('Cert Errors', sssl.cert_error);
+    panels += renderPanel('Server SSL', 'ssl-server', c);
+  }
+
+  // HTTP + Persistence panel
+  let miscContent = '';
+  if (port.http_template) miscContent += renderField('HTTP Template', port.http_template);
+  if (port.persistence) {
+    miscContent += renderField('Persist Type', port.persistence.type);
+    if (port.persistence.name) miscContent += renderField('Persist Template', port.persistence.name);
+    if (port.persistence.expire) miscContent += renderField('Expire', port.persistence.expire + 's');
+  }
+  if (port.aflex_scripts) miscContent += renderField('aFlex', port.aflex_scripts);
+  if (miscContent) panels += renderPanel('HTTP / Persistence', 'persist', miscContent);
+
+  // Static service group panel
+  if (port.pool && port.pool.members) {
+    let c = '';
+    c += renderField('Service Group', port.pool.name);
+    c += renderField('LB Method', port.pool.lb_method);
+    if (port.pool.health_check) c += renderField('Health Check', port.pool.health_check);
+    c += renderField('Members', (port.pool.members||[]).length);
+    c += renderBackendTable(port.pool.members);
+    panels += renderPanel('Backends', 'backends', c);
+  }
+
+  // aFlex-routed pools
+  if (port.aflex_pools) {
+    port.aflex_pools.forEach(ap => {
+      let c = '';
+      c += renderField('Service Group', ap.name);
+      c += renderField('Condition', ap.condition || 'default');
+      c += renderField('aFlex', ap.source_aflex);
+      c += renderField('LB Method', ap.lb_method);
+      c += renderField('Members', (ap.members||[]).length);
+      c += renderBackendTable(ap.members);
+      panels += renderPanel(`Backends (${esc(ap.condition||'default')})`, 'backends', c);
+    });
+  }
+
+  return panels;
+}
+
+function renderDoc() {
+  const d = DATA;
+  const siteInfo = `${d.host||''} (${d.hostname||''}) — ACOS ${d.acos_version||''}`;
+  const vips = d.vips || [];
+  const totalPorts = vips.reduce((n,v) => n + (v.ports||[]).length, 0);
+  const httpsCount = vips.reduce((n,v) => n + (v.ports||[]).filter(p => p.protocol === 'https').length, 0);
+
+  let h = `<header><h1>${esc(d.title || 'VIP Documentation Report')}</h1>
+    <div class="subtitle">${esc(siteInfo)} | Generated: ${GENERATED}</div></header>`;
+
+  h += `<div class="cards">
+    <div class="card blue"><div class="value">${vips.length}</div><div class="label">VIPs</div></div>
+    <div class="card green"><div class="value">${totalPorts}</div><div class="label">Ports</div></div>
+    <div class="card yellow"><div class="value">${httpsCount}</div><div class="label">HTTPS</div></div>
+  </div>`;
+
+  vips.forEach(vip => {
+    h += '<div class="vip-card">';
+    h += `<div class="vip-card-header"><div><h2>${esc(vip.vs_name||'')}</h2><div class="vip-meta">${esc(vip.partition||'')} &middot; ${esc(vip.status||'')}</div></div><div class="vip-ip">${esc(vip.ip||'')}</div></div>`;
+    if (vip.description) h += `<div class="vip-desc">${esc(vip.description)}</div>`;
+
+    (vip.ports||[]).forEach(port => {
+      const protoBadge = port.protocol === 'https' ? badge('HTTPS') : port.protocol === 'http' ? badge('HTTP') : `<span class="badge" style="background:#e5e5e5">${esc(port.protocol.toUpperCase())}</span>`;
+      h += '<div class="port-card">';
+      h += `<div class="port-card-header"><span class="port-label">Port ${port.port}</span><span class="port-badges">${protoBadge}</span></div>`;
+      h += `<div class="panel-grid">${renderDocPort(port)}</div>`;
+      h += '</div>';
+    });
+
+    h += '</div>';
+  });
+
+  // Appendix A: aFlex Scripts
+  const allAflex = {};
+  vips.forEach(v => { Object.entries(v.aflex_texts||{}).forEach(([k,v2]) => { allAflex[k] = v2; }); });
+  if (Object.keys(allAflex).length > 0) {
+    h += '<div class="section" style="margin-top:24px"><h3 onclick="toggleSection(this)">Appendix A: aFlex Scripts (' + Object.keys(allAflex).length + ')</h3><div class="section-body">';
+    Object.entries(allAflex).forEach(([name, text]) => {
+      h += `<div style="margin-bottom:12px"><div style="font-weight:600;font-size:13px;margin-bottom:4px;cursor:pointer" onclick="const el=this.nextElementSibling;el.style.display=el.style.display==='block'?'none':'block'">${esc(name)} <span style="font-weight:400;color:#888;font-size:11px">(click to expand)</span></div>`;
+      h += `<pre class="aflex-pre" style="display:none">${esc(text)}</pre></div>`;
+    });
+    h += '</div></div>';
+  }
+
+  // Appendix B: IP Registry
+  const ipReg = d.ip_registry || [];
+  if (ipReg.length > 0) {
+    h += '<div class="section" style="margin-top:16px"><h3 onclick="toggleSection(this)">Appendix B: IP Registry (' + ipReg.length + ' addresses)</h3><div class="section-body">';
+    h += '<p style="font-size:12px;color:#666;margin-bottom:8px">All IPs referenced in this report. Copy for DC translation tool.</p>';
+    h += '<button class="copy-btn" onclick="copyIPs()">Copy IPs</button>';
+    h += '<table style="margin-top:8px"><thead><tr><th>IP Address</th><th>Type</th><th>Name</th><th>Detail</th></tr></thead><tbody>';
+    ipReg.forEach(entry => {
+      const detail = entry.type === 'server' ? `port ${entry.port||''} in ${esc(entry.service_group||'')}` : esc(entry.partition||'');
+      const typeBadge = entry.type === 'VIP' ? '<span class="badge" style="background:#dbeafe;color:#1e40af">VIP</span>' : '<span class="badge" style="background:#f3e8ff;color:#6b21a8">Server</span>';
+      h += `<tr><td style="font-family:monospace;font-weight:600">${esc(entry.ip)}</td><td>${typeBadge}</td><td>${esc(entry.name||'')}</td><td style="font-size:12px;color:#666">${detail}</td></tr>`;
+    });
+    h += '</tbody></table>';
+    // Hidden textarea for copy
+    h += `<textarea id="ip-list" style="position:absolute;left:-9999px">${ipReg.map(e => e.ip).join('\n')}</textarea>`;
+    h += '</div></div>';
+  }
+
+  return h;
+}
+
+function copyIPs() {
+  const el = document.getElementById('ip-list');
+  if (!el) return;
+  el.style.position = 'static';
+  el.select();
+  document.execCommand('copy');
+  el.style.position = 'absolute';
+  el.style.left = '-9999px';
+  event.target.textContent = 'Copied!';
+  setTimeout(() => { event.target.textContent = 'Copy IPs'; }, 2000);
+}
+
+// ── RENDER ──
+app.innerHTML = MODE === 'drift' ? renderDrift() : renderDoc();
+
+function toggleDetail(id) { const el = document.getElementById(id); el.style.display = el.style.display === 'table-row' ? 'none' : 'table-row'; }
+function toggleSection(el) { const body = el.nextElementSibling; body.style.display = body.style.display === 'block' ? 'none' : 'block'; }
+function filterRows(status) {
+  document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('tr[data-status]').forEach(tr => {
+    if (status === 'all') { tr.style.display = ''; }
+    else { tr.style.display = tr.dataset.status === status ? '' : 'none'; }
+  });
+  document.querySelectorAll('tr.detail').forEach(tr => tr.style.display = 'none');
+}
+</script>
+</body>
+</html>
